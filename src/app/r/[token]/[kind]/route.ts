@@ -78,7 +78,10 @@ async function handle(req: NextRequest, params: Promise<{ token: string; kind: s
         dest = `${u}?t=${token}&${utm}`;
     }
     void isBot;
-    const res = NextResponse.redirect(new URL(dest, BASE_URL), 302);
+    // A link on a go.<sending domain> host stays on that host, so the message never leads through trademind.bot.
+    const reqHost = (req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '').toLowerCase().split(':')[0];
+    const ownHost = /^go\.[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(reqHost) && reqHost !== new URL(BASE_URL).host;
+    const res = NextResponse.redirect(new URL(dest, ownHost ? `https://${reqHost}` : BASE_URL), 302);
     // Remember the personal link for 30 days so the subscribe page can still prefill the address on a later visit.
     res.cookies.set('tm_t', token, { path: '/', maxAge: 60 * 60 * 24 * 30, sameSite: 'lax', httpOnly: true, secure: true });
     return res;

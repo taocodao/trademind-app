@@ -143,13 +143,14 @@ const HTML_WRAP = 'font-family:Arial,sans-serif;font-size:15px;line-height:1.5;c
 const SMALL = 'font-size:13px;color:#555';
 const FOOT = 'font-size:12px;color:#777';
 
-export function renderCx(d: { step: number; subject: string; body: string }, o: { token: string; linkBase: string; unsubUrl: string; mailingAddress: string; linkFree?: boolean; html?: boolean }): { subject: string; text: string; html?: string } {
+export function renderCx(d: { step: number; subject: string; body: string }, o: { token: string; linkBase: string; unsubUrl: string; mailingAddress: string; linkFree?: boolean; html?: boolean; brandFree?: boolean }): { subject: string; text: string; html?: string } {
+    const SIGN = o.brandFree ? 'Founder' : 'Founder, TradeMind';
     if (o.linkFree) {
         const hi = (d.body.match(/^Hi [^,\n]{1,40},/) || ['Hi,'])[0];
         const plain = d.step === 1
             ? `${hi}\n\nI have a narrow question about QQQ. May I send you a five minute research sample?`
             : d.body.replace(/ \(\{\{HOME\}\}\)/g, '').replace(/\{\{[A-Z]+\}\}/g, '');
-        return { subject: d.subject, text: `${plain}\n\nEric Huang\nFounder, TradeMind\n\n${CX_FOOTER_LINE} Reply stop and I will not write again.\n${CX_DISCLAIMER}\n\n${o.mailingAddress}` };
+        return { subject: d.subject, text: `${plain}\n\nEric Huang\n${SIGN}\n\n${CX_FOOTER_LINE} Reply stop and I will not write again.\n${CX_DISCLAIMER}\n\n${o.mailingAddress}` };
     }
     const link = (k: string) => `${o.linkBase}/r/${o.token}/${KIND[k]}?s=${d.step}`;
     if (o.html) {
@@ -162,7 +163,7 @@ export function renderCx(d: { step: number; subject: string; body: string }, o: 
         const homeLink = legacy ? link('HOME') : '';
         // Footer tested on Microsoft 365 business mailboxes (Nov 13, 2026): the stop line, one unsubscribe link on the sending domain, and the address.
         const stop = CX_STOP_LINE;
-        const text = `${paras.map(tokText).join('\n\n')}${homeLink ? `\n\nSample page: ${homeLink}` : ''}\n\nEric Huang\nFounder, TradeMind\n\n${stop} Unsubscribe: ${o.unsubUrl}\n\n${o.mailingAddress}`;
+        const text = `${paras.map(tokText).join('\n\n')}${homeLink ? `\n\nSample page: ${homeLink}` : ''}\n\nEric Huang\n${SIGN}\n\n${stop} Unsubscribe: ${o.unsubUrl}\n\n${o.mailingAddress}`;
         const ph = paras.map((t) => {
             if (t === LIMITS_LINE) return `<p style="${SMALL}">${esc(t)}</p>`;
             let h = esc(t);
@@ -171,11 +172,11 @@ export function renderCx(d: { step: number; subject: string; body: string }, o: 
             return `<p>${h.replace(/\n/g, '<br>')}</p>`;
         }).join('');
         // A complete HTML document (doctype, html, head with charset and title, body), not a bare div.
-        const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(d.subject)}</title></head><body style="margin:0;padding:16px;background:#ffffff;"><div style="${HTML_WRAP}">${ph}<p>Eric Huang<br>Founder, TradeMind</p><p style="${FOOT}">${esc(stop)} <a href="${esc(o.unsubUrl)}" style="color:#777">Unsubscribe</a><br><br>${esc(o.mailingAddress)}</p></div></body></html>`;
+        const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(d.subject)}</title></head><body style="margin:0;padding:16px;background:#ffffff;"><div style="${HTML_WRAP}">${ph}<p>Eric Huang<br>${SIGN}</p><p style="${FOOT}">${esc(stop)} <a href="${esc(o.unsubUrl)}" style="color:#777">Unsubscribe</a><br><br>${esc(o.mailingAddress)}</p></div></body></html>`;
         return { subject: d.subject, text, html };
     }
     let body = d.body.replace(/\{\{([A-Z]+)\}\}/g, (_m, k) => (KIND[k] ? link(k) : ''));
     const subLine = d.body.includes('{{SUB}}') ? '' : `Subscribe to the free weekly brief: ${link('SUB')}\n`;
-    body += `\n\nEric Huang\nFounder, TradeMind\n\n${subLine}${CX_FOOTER_LINE} Unsubscribe or snooze: ${o.unsubUrl}\n${CX_DISCLAIMER}\n\n${o.mailingAddress}`;
+    body += `\n\nEric Huang\n${SIGN}\n\n${subLine}${CX_FOOTER_LINE} Unsubscribe or snooze: ${o.unsubUrl}\n${CX_DISCLAIMER}\n\n${o.mailingAddress}`;
     return { subject: d.subject, text: body };
 }

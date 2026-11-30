@@ -459,6 +459,7 @@ async function mailHostOf(c: Cand): Promise<MailHost> {
 const csv = (v: string | undefined) => String(v || '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
 /** Where a contact's email goes when routing is on: Microsoft mailboxes through Workspace, Google mailboxes through Resend, the rest as set in cx_route_other (default hold). */
 export function routeChoice(host: MailHost, s: Record<string, string>): { transport: Transport; domains: string[] } | null {
+    if (host === 'microsoft' && s.cx_route_ms_via === 'resend') { const d = csv(s.cx_route_ms_resend_domains); return d.length ? { transport: 'resend', domains: d } : null; }
     const via = host === 'microsoft' ? 'workspace' : host === 'google' ? 'resend' : (s.cx_route_other === 'workspace' || s.cx_route_other === 'resend' ? s.cx_route_other : 'hold');
     if (via === 'hold') return null;
     if (via === 'workspace') return { transport: 'workspace', domains: csv(s.cx_route_ms_domains).filter(workspaceReady) };
@@ -512,7 +513,11 @@ export async function sendCxOne(c: Cand, domain: string, s: Record<string, strin
     const subject = parent ? `Re: ${parent.subject.replace(/^Re:\s*/i, '')}` : dr.subject;
     const threadHeaders: Record<string, string> = { 'Message-ID': rfcId(c.token, c.step, domain) };
     if (parent) { const pid = rfcId(c.token, parent.step, parent.domain); threadHeaders['In-Reply-To'] = pid; threadHeaders['References'] = pid; }
-    const msg = renderCx({ step: c.step - CX_STEP0, subject, body: dr.body }, { token: c.token, linkBase: base, unsubUrl: `${base}/u/${c.token}`, mailingAddress: MAILING_ADDRESS, ...cxFormat(s) });
+    // Brand free domains (cx_brandfree_domains): Microsoft business tenants junked any message naming TradeMind (Nov 30, 2026 tests), so the
+    // first email leaves the product name out of the text and every email signs as Founder. Stored drafts and their rule checks are unchanged.
+    const brandFree = csv(s.cx_brandfree_domains).includes(domain.toLowerCase());
+    const bodyOut = brandFree && c.step === CX_STEP0 + 1 ? dr.body.split(', so I built TradeMind, a rules based').join(', so I built a rules based') : dr.body;
+    const msg = renderCx({ step: c.step - CX_STEP0, subject, body: bodyOut }, { token: c.token, linkBase: base, unsubUrl: `${base}/u/${c.token}`, mailingAddress: MAILING_ADDRESS, ...cxFormat(s), brandFree });
     const from = `${s.cx_from_display || 'Eric Huang'} <eric@${domain}>`;
     let res;
     try {

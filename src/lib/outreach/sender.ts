@@ -29,7 +29,7 @@ import { seq7Active, planSeq7, sendSeq7, isSeq7Row, seq7WindowOpen } from './seq
 const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 const ET = 'America/New_York';
 const HOLIDAYS = new Set([
-    '2026-11-26', '2026-11-27', '2026-12-24', '2026-12-25', '2026-12-31', '2027-01-01', '2027-01-18',
+    '2026-11-26', '2026-12-25', '2027-01-01', '2027-01-18',
 ]);
 const SEED_EMAILS = ['web3aistore@gmail.com', 'web3aistore1@gmail.com', 'web3aistore2@gmail.com', 'web3aistore3@gmail.com'];
 

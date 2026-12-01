@@ -13,7 +13,7 @@ import { sendMail, workspaceReady, type Transport } from './transport';
 import { etParts, isBusinessDay } from './sender';
 import { MAILING_ADDRESS } from '@/lib/newsletter/email';
 import { buildDrafts, buildProfile, renderCx, cleanFirst, type CxRaw } from './cx-copy';
-import { V5_FOLLOW, followBody, followFor, checkV5, type FollowKind } from './cx-v5';
+import { V5_FOLLOW, V5_OPEN, V5_OPEN_LARGE, followBody, followFor, checkV5, type FollowKind } from './cx-v5';
 
 export const CX_STEP0 = 40;                       // steps 41 to 44
 export const CX_BDAYS_V3 = [0, 4];                 // v3 (checklist sequence): two emails, the second four business days after the first
@@ -514,9 +514,9 @@ export async function sendCxOne(c: Cand, domain: string, s: Record<string, strin
     const threadHeaders: Record<string, string> = { 'Message-ID': rfcId(c.token, c.step, domain) };
     if (parent) { const pid = rfcId(c.token, parent.step, parent.domain); threadHeaders['In-Reply-To'] = pid; threadHeaders['References'] = pid; }
     // Brand free domains (cx_brandfree_domains): Microsoft business tenants junked any message naming TradeMind (Nov 30, 2026 tests), so the
-    // first email leaves the product name out of the text and every email signs as Founder. Stored drafts and their rule checks are unchanged.
+    // first email leaves out the product name, the returns sentence and the simulation paragraph (each junked it on its own, Consulti Nov 30), and every email signs as Founder. Stored drafts and their rule checks are unchanged.
     const brandFree = csv(s.cx_brandfree_domains).includes(domain.toLowerCase());
-    const bodyOut = brandFree && c.step === CX_STEP0 + 1 ? dr.body.split(', so I built TradeMind, a rules based').join(', so I built a rules based') : dr.body;
+    const bodyOut = brandFree && c.step === CX_STEP0 + 1 ? dr.body.split("I wanted returns well above holding QQQ, so I built TradeMind, a rules based research model that uses AI and machine learning.").join('I built a rules based research model.').split(`${V5_OPEN}${V5_OPEN_LARGE}\n\n`).join('').split(`${V5_OPEN}\n\n`).join('') : dr.body;
     const msg = renderCx({ step: c.step - CX_STEP0, subject, body: bodyOut }, { token: c.token, linkBase: base, unsubUrl: `${base}/u/${c.token}`, mailingAddress: MAILING_ADDRESS, ...cxFormat(s), brandFree });
     const from = `${s.cx_from_display || 'Eric Huang'} <eric@${domain}>`;
     let res;

@@ -74,15 +74,18 @@ export async function templateOrdinal(date: string): Promise<number> {
 export type BuildResult = { stored: boolean; reason?: string; id?: number; status?: string; checks?: Check[] };
 
 /** Builds and stores one draft. Idempotent per kind and date. Never sends. */
+export const MAX_WRITE_ATTEMPTS = 5;
+
 export async function buildEdition(kind: 'weekly' | 'daily', date = etDate(), factsHash: string | null = null): Promise<BuildResult> {
     await ensureEditionTables();
     const have = await pool.query(`SELECT id FROM newsletter_edition WHERE kind = $1 AND edition_date = $2::date`, [kind, date]);
     if (have.rows[0]) return { stored: false, reason: 'already built', id: have.rows[0].id };
     const dateLabel = longLabel(date);
-    // Up to three writing attempts; the first draft with no rule problems wins, otherwise the last one is held.
+    // Up to five writing attempts; the first draft with no rule problems wins, otherwise the draft with the fewest problems is held.
+    const started = Date.now();
     let hits = await searchSources(QUERIES[kind], { recency: kind === 'weekly' ? 'week' : 'day', maxResults: 8 });
     let written = await writeFromSources(hits, dateLabel, kind);
-    for (let attempt = 1; attempt < 3 && (!written || written.problems.length); attempt++) {
+    for (let attempt = 1; attempt < MAX_WRITE_ATTEMPTS && (!written || written.problems.length) && Date.now() - started < 200_000; attempt++) {
         const h2 = await searchSources(QUERIES[kind], { recency: kind === 'weekly' ? 'week' : 'day', maxResults: 8 });
         const w2 = await writeFromSources(h2, dateLabel, kind);
         if (w2 && (!written || w2.problems.length < written.problems.length)) { written = w2; hits = h2; }

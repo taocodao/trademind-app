@@ -16,6 +16,8 @@ export interface LinkEmailInput {
     signatureLink?: { label: string; url: string } | null;
     /** Text before the link in the plain text version. Default: Read it here. */
     linkLabel?: string;
+    /** Optional second link shown right after the main one (one-off catch-up emails only). */
+    extraLink?: { label: string; url: string } | null;
 }
 
 const DISCLAIMER = 'Educational research, not personalized investment advice. Investing involves risk, including loss.';
@@ -94,13 +96,14 @@ export function renderLinkEmailLight(i: LinkEmailInput): { subject: string; html
     const text = [
         i.firstName ? `Hi ${i.firstName},` : 'Hi,', '',
         i.description, '',
-        `Read it here: ${i.url}`, '',
+        `Read it here: ${i.url}`,
+        ...(i.extraLink ? [`${i.extraLink.label}: ${i.extraLink.url}`] : []), '',
         'Eric Huang',
         'Founder, TradeMind',
         ...(i.signatureLink ? [`${i.signatureLink.label}: ${i.signatureLink.url}`] : []), '',
         `${why} Unsubscribe: ${i.unsubscribeUrl}`, '',
         i.address,
     ].join('\n');
-    const html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#222"><p>${hi}</p><p>${H(i.description)}</p><p>Read it here: <a href="${H(i.url)}">${H(i.url)}</a></p><p>Eric Huang<br>Founder, TradeMind${i.signatureLink ? `<br><a href="${H(i.signatureLink.url)}">${H(i.signatureLink.label)}</a>` : ''}</p><p style="font-size:12px;color:#777">${why} <a href="${H(i.unsubscribeUrl)}" style="color:#777">Unsubscribe</a><br><br>${H(i.address)}</p></div>`;
+    const html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#222"><p>${hi}</p><p>${H(i.description)}</p><p>Read it here: <a href="${H(i.url)}">${H(i.url)}</a>${i.extraLink ? `<br>${H(i.extraLink.label)}: <a href="${H(i.extraLink.url)}">${H(i.extraLink.url)}</a>` : ''}</p><p>Eric Huang<br>Founder, TradeMind${i.signatureLink ? `<br><a href="${H(i.signatureLink.url)}">${H(i.signatureLink.label)}</a>` : ''}</p><p style="font-size:12px;color:#777">${why} <a href="${H(i.unsubscribeUrl)}" style="color:#777">Unsubscribe</a><br><br>${H(i.address)}</p></div>`;
     return { subject: i.subject, html, text };
 }

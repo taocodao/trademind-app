@@ -122,7 +122,7 @@ export function currentIssuePath(_cadence?: Cadence | string | null): string {
     return '/newsletter/current';
 }
 
-export async function sendSubscriberLink(o: { email: string; subscriberId: number; cadence: Cadence | string | null; again?: boolean; weekly?: { subject: string; description: string; path: string; slug?: string }; sample?: { wave: string } }): Promise<boolean> {
+export async function sendSubscriberLink(o: { email: string; subscriberId: number; cadence: Cadence | string | null; again?: boolean; weekly?: { subject: string; description: string; path: string; slug?: string }; sample?: { wave: string }; extra?: { label: string; path: string }; logKind?: string }): Promise<boolean> {
     if (!RESEND_API_KEY) { console.warn('[link email] RESEND_API_KEY not configured'); return false; }
     try {
         const facts = await liveFacts(new Date());
@@ -136,6 +136,7 @@ export async function sendSubscriberLink(o: { email: string; subscriberId: numbe
             description: o.weekly ? o.weekly.description : (o.again ? 'Here is the current issue, as you asked. ' : 'Welcome. ') + 'The current TradeMind brief is on the site: market weather, the copilot readout, a flight plan idea and a turbulence test, risk first. About five minutes.',
             // The signed reader key (k) lets the page recognise the subscriber, so it shows no subscribe button.
             url: `${base}${o.weekly ? o.weekly.path : currentIssuePath(o.cadence)}?k=${encodeURIComponent(tok)}`,
+            extraLink: o.extra ? { label: o.extra.label, url: `${base}${o.extra.path}?k=${encodeURIComponent(tok)}` } : null,
             signatureLink: snd.host ? { label: 'LinkedIn', url: LINKEDIN_URL } : null,
             unsubscribeUrl,
             preferencesUrl: `${base}/newsletter/preferences?k=${encodeURIComponent(tok)}`,
@@ -146,7 +147,7 @@ export async function sendSubscriberLink(o: { email: string; subscriberId: numbe
             'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
         };
         const ok = await deliverSubscriberMail({ snd, to: o.email, subscriberId: o.subscriberId, subject: m.subject, text: m.text, html: m.html, headers });
-        if (!o.sample) await logNewsletterSend({ email: o.email, subscriberId: o.subscriberId, kind: o.weekly ? 'weekly_issue' : o.again ? 'issue_now' : 'welcome', issueSlug: o.weekly?.slug ?? null, ok });
+        if (!o.sample) await logNewsletterSend({ email: o.email, subscriberId: o.subscriberId, kind: o.logKind ?? (o.weekly ? 'weekly_issue' : o.again ? 'issue_now' : 'welcome'), issueSlug: o.weekly?.slug ?? null, ok });
         return ok;
     } catch (err) {
         console.error('[link email]', err);

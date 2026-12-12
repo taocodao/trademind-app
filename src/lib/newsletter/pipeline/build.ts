@@ -83,10 +83,14 @@ export async function buildEdition(kind: 'weekly' | 'daily', date = etDate(), fa
     const dateLabel = longLabel(date);
     // Up to five writing attempts; the first draft with no rule problems wins, otherwise the draft with the fewest problems is held.
     const started = Date.now();
-    let hits = await searchSources(QUERIES[kind], { recency: kind === 'weekly' ? 'week' : 'day', maxResults: 8 });
+    // A rebuild of an earlier week searches only that issue's own window: the eight days before its Monday date.
+    const backdated = kind === 'weekly' && date < etDate();
+    const win = (days: number) => { const d = new Date(`${date}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - days); return d.toISOString().slice(0, 10); };
+    const searchOpts = { recency: kind === 'weekly' ? 'week' : 'day', maxResults: 8, ...(backdated ? { range: { after: win(8), before: date } } : {}) } as const;
+    let hits = await searchSources(QUERIES[kind], searchOpts);
     let written = await writeFromSources(hits, dateLabel, kind);
     for (let attempt = 1; attempt < MAX_WRITE_ATTEMPTS && (!written || written.problems.length) && Date.now() - started < 200_000; attempt++) {
-        const h2 = await searchSources(QUERIES[kind], { recency: kind === 'weekly' ? 'week' : 'day', maxResults: 8 });
+        const h2 = await searchSources(QUERIES[kind], searchOpts);
         const w2 = await writeFromSources(h2, dateLabel, kind);
         if (w2 && (!written || w2.problems.length < written.problems.length)) { written = w2; hits = h2; }
     }

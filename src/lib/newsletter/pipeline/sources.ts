@@ -22,16 +22,19 @@ export function approvedFirst(hits: SearchHit[]): SearchHit[] {
     return [...ok.filter((h) => isPrimary(h.url)), ...ok.filter((h) => !isPrimary(h.url))];
 }
 
+/** 2026-12-07 to 12/07/2026, the format the search date filters take. */
+const usDate = (iso: string) => `${iso.slice(5, 7)}/${iso.slice(8, 10)}/${iso.slice(0, 4)}`;
+
 const HEADERS = () => ({ Authorization: `Bearer ${process.env.PERPLEXITY_API_KEY}`, 'Content-Type': 'application/json' });
 
-export async function searchSources(queries: string[], opts: { maxResults?: number; recency?: 'day' | 'week' | 'month'; domainsDeny?: string[] } = {}): Promise<SearchHit[]> {
+export async function searchSources(queries: string[], opts: { maxResults?: number; recency?: 'day' | 'week' | 'month'; range?: { after: string; before: string }; domainsDeny?: string[] } = {}): Promise<SearchHit[]> {
     if (!process.env.PERPLEXITY_API_KEY) return [];
     try {
         const res = await fetch('https://api.perplexity.ai/search', {
             method: 'POST', headers: HEADERS(),
             body: JSON.stringify({
                 query: queries.slice(0, 5), max_results: opts.maxResults ?? 8, max_tokens_per_page: 1200, country: 'US',
-                search_recency_filter: opts.recency ?? 'week',
+                ...(opts.range ? { search_after_date_filter: usDate(opts.range.after), search_before_date_filter: usDate(opts.range.before) } : { search_recency_filter: opts.recency ?? 'week' }),
                 ...(opts.domainsDeny?.length ? { search_domain_filter: opts.domainsDeny.map((d) => `-${d}`) } : {}),
             }),
         });

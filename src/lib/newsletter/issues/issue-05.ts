@@ -22,7 +22,7 @@ Selling puts on semiconductor exposure can be a useful strategy sleeve. It can g
 - Define a conditional entry path
 - Add a separate rules-based sleeve to a broader strategy
 
-## What they do not guarantee
+## What they cannot do
 
 - Lower correlation to tech-led market stress
 - Protection during broad growth drawdowns

@@ -24,7 +24,7 @@ Machine learning can be useful in investment research, but only when its role is
 - Separating stronger from weaker setups
 - Structuring a repeatable research workflow
 
-## What ML cannot responsibly promise
+## What ML cannot reliably do
 
 - Consistent outperformance by default
 - Reliable market prediction under all conditions

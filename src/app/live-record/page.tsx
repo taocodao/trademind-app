@@ -148,7 +148,7 @@ function AccountBlock({ a, delay }: { a: PublicAccountRecord; delay: number }) {
                                 <thead><tr><th>Date</th><th>Action</th><th>Instrument</th><th>Qty</th><th>Price</th></tr></thead>
                                 <tbody>
                                     {a.trades.map((t, i) => (
-                                        <tr key={i}><td>{t.date}</td><td>{t.side}{t.seed ? ' (simulation seed)' : ''}</td><td>{t.instrument}</td><td>{t.quantity}</td><td>{money(t.price, 2)}</td></tr>
+                                        <tr key={i}><td>{t.date}</td><td>{t.side}{t.seed ? ' (simulation seed)' : ''}{t.expired ? ' (expired)' : ''}</td><td>{t.instrument}</td><td>{t.quantity}</td><td>{money(t.price, 2)}</td></tr>
                                     ))}
                                 </tbody>
                             </table>
@@ -157,6 +157,9 @@ function AccountBlock({ a, delay }: { a: PublicAccountRecord; delay: number }) {
                 </>
             )}
 
+            {a.trades.some((t) => t.expired) && (
+                <p className="lr-note">Rows marked expired are not orders. They record an option reaching its expiry date and settling at its final value, which can be $0.00.</p>
+            )}
             {a.trades.some((t) => t.seed) && (
                 <p className="lr-note">Rows marked simulation seed opened the account from the simulation. They were not live orders.</p>
             )}

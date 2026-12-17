@@ -53,6 +53,7 @@ export interface PublicTrade {
     quantity: number;
     price: number;
     seed: boolean;
+    expired: boolean;
 }
 
 export interface PublicAccountRecord {
@@ -262,7 +263,7 @@ export async function getPublicRecord(): Promise<PublicRecord> {
             }
 
             const tr = await query(
-                `SELECT to_char(${ET_DATE}, 'YYYY-MM-DD') AS d, type, symbol, quantity, price, (COALESCE(note, '') ILIKE '%seeded%') AS seed
+                `SELECT to_char(${ET_DATE}, 'YYYY-MM-DD') AS d, type, symbol, quantity, price, (COALESCE(note, '') ILIKE '%seeded%') AS seed, (COALESCE(note, '') ILIKE 'Expired%') AS expired
                  FROM account_activities
                  WHERE account_id = $1 AND type IN ('buy', 'sell') AND symbol IS NOT NULL AND ${ET_DATE} <= $2::date
                  ORDER BY created_at DESC, id DESC LIMIT 100`,
@@ -276,6 +277,7 @@ export async function getPublicRecord(): Promise<PublicRecord> {
                     quantity: Number(r.quantity),
                     price: Number(r.price),
                     seed: !!r.seed,
+                    expired: !!r.expired,
                 };
             });
 

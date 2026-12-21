@@ -1,6 +1,10 @@
 {
   "crons": [
     {
+      "path": "/api/cron/hub-dispatch",
+      "schedule": "* * * * *"
+    },
+    {
       "path": "/api/cron/weekly-debrief",
       "schedule": "0 22 * * 0"
     },

@@ -55,6 +55,9 @@ export async function seq7WindowOpen(row: { step: number; domain: string; token?
     return mins >= 9 * 60 && mins < 23 * 60;
 }
 
+/** Retail invitations were stopped by the owner on 2026-12-29. Adviser (RIA) mail, seed copies and reports carry on. */
+export const RETAIL_STOPPED = true;
+
 const BLOCKED = `'unsubscribed','bounced','complained','subscribed','confirmed','monthly','checked_in','snoozed'`;
 const ELIGIBLE = `
     c.wave NOT IN ('seed','cx') AND c.token NOT LIKE 'dt%' AND c.token NOT LIKE 'prod%' AND ((c.wave = 'ria') = $1::boolean)
@@ -92,6 +95,7 @@ async function planPerDomain(now: Date, s: Record<string, string>): Promise<Reco
     const out: Record<string, unknown>[] = [];
     for (const d of doms) {
         const ria = rd.has(d.domain.toLowerCase());
+        if (!ria && RETAIL_STOPPED) continue;
         if (ria && !isBusinessDay(et.date, et.dow)) continue; // adviser domains do not send on weekends or holidays, and the ramp does not advance
         const dEnd = ria ? zonedInstant(et.date, '18:00', ET).getTime() : endAt;
         if (startAt >= dEnd - 10 * 60_000) continue;
@@ -237,6 +241,7 @@ async function combinedTotal(date: string, s: Record<string, string>): Promise<n
 async function planAudience(aud: 'retail' | 'ria', now: Date, s: Record<string, string>): Promise<Record<string, unknown> | null> {
     const et = etParts(now);
     const ria = aud === 'ria';
+    if (!ria && RETAIL_STOPPED) return null;
     if (ria && !isBusinessDay(et.date, et.dow)) return null;
     const endAt = zonedInstant(et.date, ria ? '18:00' : '23:00', ET).getTime();
     const startAt = Math.max(zonedInstant(et.date, '09:00', ET).getTime(), now.getTime() + 2 * 60_000);

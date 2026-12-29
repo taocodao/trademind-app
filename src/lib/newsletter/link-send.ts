@@ -93,8 +93,7 @@ export async function senderForSubscriber(email: string, asWave?: string): Promi
             const rc = retailRouteFor(host, m);
             if (rc) { dom = rc.domain; transport = rc.transport as NewsletterTransport; }
         }
-        // SendGrid lapses on 1 Jan 2027, so those lanes use the main sender too.
-        if (!dom || !m[`link_host_${dom}`] || transport === 'sendgrid' || (transport === 'resend' && RETIRED.test(`@${dom}`))) return base;
+        if (!dom || !m[`link_host_${dom}`] || (transport === 'resend' && RETIRED.test(`@${dom}`))) return base;
         return {
             from: `${NEWSLETTER_FROM_NAME} <eric@${dom}>`,
             replyTo: m[`reply_to_${dom}`] || def.replyTo,
@@ -109,8 +108,11 @@ export async function deliverSubscriberMail(o: { snd: { from: string; replyTo: s
     if (o.snd.transport === 'workspace' || o.snd.transport === 'sendgrid') {
         const { sendMail } = await import('@/lib/outreach/transport');
         const r = await sendMail({ transport: o.snd.transport, from: o.snd.from, to: o.to, replyTo: o.snd.replyTo, subject: o.subject, text: o.text, html: o.html ?? null, headers: o.headers, token: `nl${o.subscriberId}`, step: Date.now() % 1000000, campaign: 'newsletter' });
-        if (!r.ok) console.error(`[subscriber email] ${o.snd.transport} failed:`, r.status, r.body);
-        return r.ok;
+        if (r.ok) return true;
+        console.error(`[subscriber email] ${o.snd.transport} failed:`, r.status, r.body);
+        // A lapsed or refusing SendGrid plan must not lose subscriber mail: send it from the main sender instead.
+        if (o.snd.transport !== 'sendgrid') return false;
+        o = { ...o, snd: { from: FROM, replyTo: REPLY_TO, transport: 'resend' } };
     }
     const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',

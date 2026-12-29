@@ -24,7 +24,7 @@ import { renderSeq6, SEQ6_TEMPLATE, SEQ6_STEPS, SEQ6_DAYS, SEQ6_REINTRO_LABEL, S
 import { STAGE_BY_STEP, STEP_DAYS, PREVIEW_VARIANT, followupFooterText, followupHtml } from './followup';
 import { BASE_URL, CAMPAIGN, ensureOutreachTables, getSettings, setSetting } from './db';
 import { sendMail, transportKeyPresent, type Transport } from './transport';
-import { seq7Active, planSeq7, sendSeq7, isSeq7Row, seq7WindowOpen } from './seq7-live';
+import { seq7Active, planSeq7, sendSeq7, isSeq7Row, seq7WindowOpen, RETAIL_STOPPED } from './seq7-live';
 
 const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 const ET = 'America/New_York';
@@ -752,8 +752,8 @@ export async function processDue(limit = 40, now = new Date()): Promise<Record<s
     const active = [...doms.values()].filter((d) => d.status === 'active').map((d) => String(d.domain));
 
     const due = await query(
-        `SELECT id, token, step, domain FROM outreach_queue WHERE state = 'pending' AND scheduled_at <= $1 AND ($3::boolean = false OR token LIKE 'dt%' OR token IN (SELECT token FROM outreach_contacts WHERE wave = 'seed')) ORDER BY scheduled_at ASC LIMIT $2`,
-        [now, limit, testOnly]
+        `SELECT id, token, step, domain FROM outreach_queue WHERE state = 'pending' AND scheduled_at <= $1 AND ($3::boolean = false OR token LIKE 'dt%' OR token IN (SELECT token FROM outreach_contacts WHERE wave = 'seed')) AND ($4::boolean = false OR token LIKE 'dt%' OR token IN (SELECT token FROM outreach_contacts WHERE wave IN ('ria', 'seed'))) ORDER BY scheduled_at ASC LIMIT $2`,
+        [now, limit, testOnly, RETAIL_STOPPED]
     );
     const counts = { sent: 0, skipped: 0, failed: 0, rerouted: 0 };
     const rows = due.rows as { id: number; token: string; step: number; domain: string }[];

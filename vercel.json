@@ -1,6 +1,10 @@
 {
   "crons": [
     {
+      "path": "/api/cron/invite-send",
+      "schedule": "*/5 * * * *"
+    },
+    {
       "path": "/api/cron/weekly-debrief",
       "schedule": "0 22 * * 0"
     },

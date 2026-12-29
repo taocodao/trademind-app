@@ -15,6 +15,9 @@ const REPLY_TO = process.env.NEWSLETTER_REPLY_TO ?? 'support@trademind.bot';
 const LINKEDIN_URL = 'https://www.linkedin.com/in/eric-huang-85600513/';
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://trademind.bot';
 
+/** Domains taken out of the mail provider in Dec 2026. Subscriber mail falls back to the main sender instead of failing. */
+const RETIRED = /@(aicopliotsupport|aicopliotupdate|aicopliotupdatenew|trademindcopilot|trademindbot)\.com\b/i;
+
 /**
  * Sender for this email: outreach_settings keys subscriber_link_from and subscriber_link_reply_to override the defaults, so it can be switched without a deploy.
  * subscriber_link_host (for example go.echoads.tv) switches the email to the light HTML format with every link on that host, which must match the sender domain.
@@ -24,7 +27,9 @@ export async function senderFor(): Promise<{ from: string; replyTo: string; host
         const r = await query(`SELECT key, value FROM outreach_settings WHERE key IN ('subscriber_link_from','subscriber_link_reply_to','subscriber_link_host')`);
         const m: Record<string, string> = {};
         for (const row of r.rows as { key: string; value: string }[]) m[row.key] = row.value;
-        return { from: m.subscriber_link_from?.trim() || FROM, replyTo: m.subscriber_link_reply_to?.trim() || REPLY_TO, host: (m.subscriber_link_host || '').trim().replace(/^https?:\/\//, '').replace(/\/+$/, '') };
+        const chosen = m.subscriber_link_from?.trim() || FROM;
+        if (RETIRED.test(chosen)) return { from: FROM, replyTo: REPLY_TO, host: '' };
+        return { from: chosen, replyTo: m.subscriber_link_reply_to?.trim() || REPLY_TO, host: (m.subscriber_link_host || '').trim().replace(/^https?:\/\//, '').replace(/\/+$/, '') };
     } catch { return { from: FROM, replyTo: REPLY_TO, host: '' }; }
 }
 
@@ -88,7 +93,8 @@ export async function senderForSubscriber(email: string, asWave?: string): Promi
             const rc = retailRouteFor(host, m);
             if (rc) { dom = rc.domain; transport = rc.transport as NewsletterTransport; }
         }
-        if (!dom || !m[`link_host_${dom}`]) return base;
+        // SendGrid lapses on 1 Jan 2027, so those lanes use the main sender too.
+        if (!dom || !m[`link_host_${dom}`] || transport === 'sendgrid' || (transport === 'resend' && RETIRED.test(`@${dom}`))) return base;
         return {
             from: `${NEWSLETTER_FROM_NAME} <eric@${dom}>`,
             replyTo: m[`reply_to_${dom}`] || def.replyTo,

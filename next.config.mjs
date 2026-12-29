@@ -35,6 +35,8 @@ const nextConfig = {
       ['2026-09-17-backtest-results-only-matter-if-assumptions-survive', '2026-09-17-backtests-only-matter-if-assumptions-survive'],
     ];
     return [
+      // Sign-up from the walkthrough above happens on the Coach's own address.
+      { source: '/consult', has: [{ type: 'host', value: '(?:www\\.)?trademindcopilot\\.com' }], destination: 'https://profitmargin.coach/consult', permanent: false },
       { source: '/pricing', destination: '/upgrade', permanent: true },
       { source: '/newsletter/systematic-investing', destination: '/newsletter/start-here', permanent: true },
       { source: '/newsletter/systematic-investing-framework', destination: '/newsletter/start-here', permanent: true },
@@ -75,6 +77,13 @@ const nextConfig = {
   // knows the trial duration without exposing internal routing to Whop.
   async rewrites() {
     return [
+      // trademindcopilot.com only: show the Profit Margin Coach walkthrough at this address, with no redirect,
+      // so an email sent from this domain can link to it. No other TradeMind domain is affected.
+      ...['/see', '/see/:path*', '/profitmargin/:path*', '/api/advisor/:path*'].map((source) => ({
+        source,
+        has: [{ type: 'host', value: '(?:www\\.)?trademindcopilot\\.com' }],
+        destination: `https://profitmargin.coach${source}`,
+      })),
       {
         source: '/trademind-algo-signals-30day',
         destination: '/whop/welcome?days=30',

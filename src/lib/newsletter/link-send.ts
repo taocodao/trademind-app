@@ -16,7 +16,7 @@ const LINKEDIN_URL = 'https://www.linkedin.com/in/eric-huang-85600513/';
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://trademind.bot';
 
 /** Domains taken out of the mail provider in Dec 2026. Subscriber mail falls back to the main sender instead of failing. */
-const RETIRED = /@(aicopliotsupport|aicopliotupdate|aicopliotupdatenew|trademindcopilot|trademindbot)\.com\b/i;
+const RETIRED = /@(?:(?:aicopliotsupport|aicopliotupdatenew|trademindcopilot|trademindbot)\.com|vochat\.ai|arenza\.tv)\b/i;
 
 /**
  * Sender for this email: outreach_settings keys subscriber_link_from and subscriber_link_reply_to override the defaults, so it can be switched without a deploy.
